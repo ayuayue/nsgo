@@ -403,6 +403,13 @@ func (p *painter) pushAreas(areas []rect, clear colorF) {
 			float32(a.Bottom) * k})
 	}
 	p.setTransform(identity)
+	// No areas leaves nothing to clip to: the pass draws the whole window
+	// over its cleared background, as a whole frame does, so areas stay nil.
+	if len(p.areas) == 0 {
+		p.areas = nil
+		p.dc.call(rtClear, uintptr(unsafe.Pointer(&clear)))
+		return
+	}
 	for _, r := range p.areas {
 		p.dc.call(rtPushAxisAlignedClip, uintptr(unsafe.Pointer(&r)), d2dAntialiasAliased)
 		p.dc.call(rtClear, uintptr(unsafe.Pointer(&clear)))

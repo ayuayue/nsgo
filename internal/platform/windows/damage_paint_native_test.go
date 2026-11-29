@@ -100,6 +100,40 @@ func TestCanvasArgumentsQueueWhatTheyChange(t *testing.T) {
 	}
 }
 
+// TestEmptyAreasDrawTheWholeFrame draws clipped to no area at all, which a
+// change that lands wholly outside the client leaves a frame with: it must
+// neither panic nor clip the pass away, and its pixels must be a whole
+// frame's.
+func TestEmptyAreasDrawTheWholeFrame(t *testing.T) {
+	g, err := devices()
+	if err != nil {
+		t.Skip(err)
+	}
+	const width, height = 120, 80
+	w := &window{scale: canvastest.Scale, animator: driver.NewAnimator(nil)}
+	root := &view{id: 1, kind: driver.KindView, frame: driver.Bounds{Size: driver.Size{Width: width, Height: height}},
+		style: driver.ViewStyle{Opacity: 1, Background: driver.RGB(0xffffff)}}
+	w.root, w.views = root.id, []*view{nil, root}
+	whole := drawImage(t, g, width, height, func(p *painter) {
+		p.draw(root, identity, 0, 0)
+	}, w)
+	empty := drawImage(t, g, width, height, func(p *painter) {
+		p.pushAreas(nil, colorF{1, 1, 1, 1})
+		if p.areas != nil || !p.paintsOwn(root) {
+			t.Errorf("no areas left %d of them; want the whole frame drawn", len(p.areas))
+		}
+		p.draw(root, identity, 0, 0)
+		p.popAreas()
+	}, w)
+	for y := range whole.Rect.Dy() {
+		for x := range whole.Rect.Dx() {
+			if c := empty.RGBAAt(x, y); far(c, whole.RGBAAt(x, y)) {
+				t.Fatalf("%d,%d: no areas drew %v, a whole frame %v", x, y, c, whole.RGBAAt(x, y))
+			}
+		}
+	}
+}
+
 // far reports whether a and b differ by more than anti-aliasing may.
 func far(a, b color.RGBA) bool {
 	d := func(x, y uint8) bool { return int(x) > int(y)+3 || int(y) > int(x)+3 }

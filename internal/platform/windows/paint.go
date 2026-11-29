@@ -541,6 +541,11 @@ func (w *window) frame() {
 	// An effect's pictures reach past what a change damages.
 	whole := fresh || c != nil || w.swap.composed || len(w.hosts) > 0 || len(w.effects) > 0
 	changed, drawn, changedAll, all := w.frameDamage(client, whole)
+	// A change that lands wholly outside the client leaves nothing to redraw:
+	// drawing clipped to no area at all is a whole frame's work.
+	if !all && len(drawn) == 0 {
+		all = true
+	}
 	if all {
 		p.setTransform(identity)
 		dc.call(rtClear, uintptr(unsafe.Pointer(&clear)))
