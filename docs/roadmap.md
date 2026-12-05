@@ -56,6 +56,8 @@ What NSH added between 0.4.0 and 0.5.0 that NSGo has not, in the order to build 
 
 ## Keyboard, popups and screen readers
 
+Linux's `dragBar` in `internal/platform/linux/view.go` also assumes a live drag. Its press path has no Windows `SetCapture` call; cancellation during GTK callbacks still needs a Linux regression test and, if reachable, the same absent-drag guard now covered on Windows.
+
 What 0.5.0 changed in how the keyboard's focus, popups and assistive technology behave, which NSGo's `core` and `base` follow from 0.4.0 still ([interaction](architecture/interaction.md), [components](architecture/components.md)).
 
 | Item | NSH reference | Done when |
